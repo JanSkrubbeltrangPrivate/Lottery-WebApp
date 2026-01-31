@@ -21,31 +21,31 @@
             <div class="participant-total">Total: <span id="total-tickets"></span></div>
         </div>
         <div class="tickets">
-            <input type="text" class="ticket-holder textbox" list="ticket-holder-list">
-            <input type="number" class="ticket-quantity textbox">
+            <input id="ticket-holder" type="text" class="ticket-holder textbox" list="ticket-holder-list" aria-label="Ticket holder">
+            <input id="ticket-quantity" type="number" class="ticket-quantity textbox" min="1" value="1" aria-label="Ticket quantity">
             <datalist class="ticket-holders" id="ticket-holder-list"></datalist>
-            <button class="ticket-add button" onclick="GiveTicket()">Add Ticket(s)</button>
-            <button class="ticket-remove button" onclick="TakeTicket()">Remove Ticket(s)</button>
+            <button id="ticket-add" class="ticket-add button">Add Ticket(s)</button>
+            <button id="ticket-remove" class="ticket-remove button">Remove Ticket(s)</button>
         </div>
         <div class="buttons">
             <div class="draw">
-                <button class="draw-ticket button" onclick="DrawTicket()">Draw Winning Ticket</button>
+                <button id="draw-ticket" class="draw-ticket button">Draw Winning Ticket</button>
             </div>
             <div class="clear">
-                <button class="clear-ticket button" onclick="ClearTickets()">Clear all tickets</button>
+                <button id="clear-ticket" class="clear-ticket button">Clear all tickets</button>
             </div>
             <div class="import">
-                <button class="import-tickets button" onclick="ImportTickets()">Import</button>
+                <button id="import-tickets" class="import-tickets button">Import</button>
             </div>
             <div class="export">
-                <button class="export-tickets button" onclick="ExportTickets()">Export</button>
+                <button id="export-tickets" class="export-tickets button">Export</button>
             </div>
         </div>
     </div>
     <div class="winner-banner" hidden>
         <div class="winner-plaque">
             <div class="winner-heading">Winner!</div>
-            <div class="winner-close" onclick="HideWinner()">X</div>
+            <div id="winner-close" class="winner-close" role="button" aria-label="Close winner dialog" tabindex="0">X</div>
             <div class="winner-total">Total tickets: <span id="winner-tickets"></span></div>
             <div class="winner-list"></div>
             <div class="winner-number">Ticket drawn: <span id="winner-ticket"></span></div>

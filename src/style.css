@@ -58,15 +58,19 @@ body {
 
 
 .winner-close {
-    position: fixed;
-    width: 10px;
-    height: 18px;
+    position: absolute;
+    width: 34px;
+    height: 34px;
     background-color: red;
-    padding: 10px;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     right: 10px;
     top: 10px;
     cursor: pointer;
-    border-radius: 15px;
+    border-radius: 50%;
+    font-weight: bold;
 }
 
 .header {

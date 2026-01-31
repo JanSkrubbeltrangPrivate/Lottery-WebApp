@@ -18,54 +18,53 @@ function LoadFromLocalStorage(key) {
 }
 
 function parseJsonString(input) {
-    if (input == null) return []
-    const storedData = JSON.parse(input)
-    if (storedData == null) return []
-    if (!Array.isArray(storedData)) {
-        if (storedData.Data !== null) {
-            return storedData.Data;
-        }
+    if (!input) return []
+    try {
+        const storedData = JSON.parse(input)
+        if (Array.isArray(storedData)) return storedData
+        if (storedData && Array.isArray(storedData.Data)) return storedData.Data
+    } catch (e) {
+        console.warn('Failed to parse JSON stored data:', e)
     }
     return []
 
-
-}
+} 
 
 function GiveTicket() {
-    const SelectorContainer = document.querySelector(".ticket-holder")
-    const participant = SelectorContainer.value
-    const quantity = document.querySelector(".ticket-quantity")
-    if (participant == "") return
-    if (quantity == null) return
-    const found = DATA.filter(data => data.name == participant)
-    if (found.length > 0) {
-        found[0].tickets += parseInt(quantity.value, 10)
+    const selector = document.querySelector(".ticket-holder")
+    const participant = selector ? selector.value.trim() : ""
+    const quantityElem = document.querySelector(".ticket-quantity")
+    if (!participant) return
+    if (quantityElem == null) return
+    const qty = Math.max(1, parseInt(quantityElem.value, 10) || 1)
+    const found = DATA.find(d => d.name === participant)
+    if (found) {
+        found.tickets += qty
     } else {
-        const newRec = { name: participant, tickets: parseInt(quantity.value, 10) }
-        DATA.push(newRec)
+        DATA.push({ name: participant, tickets: qty })
     }
     RenderparticipantLines(DATA)
-    SelectorContainer.value = ""
-}
+    selector.value = ""
+} 
 
 function TakeTicket() {
-    const SelectorContainer = document.querySelector(".ticket-holder")
-    const participant = SelectorContainer.value
-    const quantity = document.querySelector(".ticket-quantity")
-    if (participant == "") return
-    if (quantity == null) return
-    const found = DATA.filter(data => data.name == participant)
-    if (found.length > 0) {
-        if (found[0].tickets > parseInt(quantity.value, 10)) {
-            found[0].tickets -= parseInt(quantity.value, 10)
+    const selector = document.querySelector(".ticket-holder")
+    const participant = selector ? selector.value.trim() : ""
+    const quantityElem = document.querySelector(".ticket-quantity")
+    if (!participant) return
+    if (quantityElem == null) return
+    const qty = Math.max(1, parseInt(quantityElem.value, 10) || 1)
+    const foundIndex = DATA.findIndex(d => d.name === participant)
+    if (foundIndex !== -1) {
+        if (DATA[foundIndex].tickets > qty) {
+            DATA[foundIndex].tickets -= qty
         } else {
-            const index = DATA.map(e => e.name).indexOf(participant);
-            DATA.splice(index, 1)
+            DATA.splice(foundIndex, 1)
         }
     }
     RenderparticipantLines(DATA)
-    SelectorContainer.value = ""
-}
+    selector.value = ""
+} 
 
 function GetNumberofTickets(data) {
     return data.map(e => e.tickets).reduce((partialSum, a) => partialSum + a, 0)
@@ -79,45 +78,45 @@ function ClearTickets() {
 }
 
 function DrawTicket() {
-    if (confirm("Are you sure you want to draw a winner?")) {
-        if (DATA.length == 0) return
-
-        const sortedData = DATA.sort((a, b) => a.name.localeCompare(b.name))
-
-        const numberofTickets = GetNumberofTickets(sortedData)
-        let draw = Math.floor(Math.random() * numberofTickets) + 1
-        const total = document.getElementById("winner-tickets")
-        const drawn = document.getElementById("winner-ticket")
-        const window = document.querySelector(".winner-plaque")
-        const background = document.querySelector(".winner-banner")
-        const winnerfound = document.querySelector(".winner-name")
-        if (winnerfound) window.removeChild(winnerfound)
-        background.hidden = false
-        SetButtonState(true)
-        total.innerText = numberofTickets
-        drawn.innerText = draw
-        const players = document.querySelector(".winner-list")
-        while (players.firstChild) {
-            players.removeChild(players.lastChild)
-        }
-        let index = 0
-        let winner
-        for (let i = 0; i < sortedData.length; i++) {
-            const playerDiv = document.createElement("div")
-            const player = sortedData[i]
-            const start = index + 1
-            const end = player.tickets + index
-            playerDiv.innerText = `${player.name} (${start} - ${end})`
-            players.append(playerDiv)
-            index += player.tickets
-            if (start <= draw && draw <= end) winner = player;
-        }
-        const playerDiv = document.createElement("div")
-        playerDiv.innerText = `Winner is ${winner.name}`
-        playerDiv.classList.add('winner-name')
-        window.append(playerDiv)
+    if (DATA.length == 0) {
+        alert("No tickets to draw.")
+        return
     }
-}
+    if (!confirm("Are you sure you want to draw a winner?")) return
+
+    const sortedData = [...DATA].sort((a, b) => a.name.localeCompare(b.name))
+
+    const numberofTickets = GetNumberofTickets(sortedData)
+    let draw = Math.floor(Math.random() * numberofTickets) + 1
+    const total = document.getElementById("winner-tickets")
+    const drawn = document.getElementById("winner-ticket")
+    const plaque = document.querySelector(".winner-plaque")
+    const background = document.querySelector(".winner-banner")
+    const winnerfound = plaque.querySelector(".winner-name")
+    if (winnerfound) plaque.removeChild(winnerfound)
+    background.hidden = false
+    SetButtonState(true)
+    total.innerText = numberofTickets
+    drawn.innerText = draw
+    const players = document.querySelector(".winner-list")
+    players.innerHTML = ""
+    let index = 0
+    let winner
+    for (let i = 0; i < sortedData.length; i++) {
+        const playerDiv = document.createElement("div")
+        const player = sortedData[i]
+        const start = index + 1
+        const end = player.tickets + index
+        playerDiv.innerText = `${player.name} (${start} - ${end})`
+        players.append(playerDiv)
+        index += player.tickets
+        if (start <= draw && draw <= end) winner = player;
+    }
+    const playerDiv = document.createElement("div")
+    playerDiv.innerText = `Winner is ${winner.name}`
+    playerDiv.classList.add('winner-name')
+    plaque.append(playerDiv)
+} 
 
 function SetButtonState(state) {
     const buttons = document.querySelectorAll(".button")
@@ -131,54 +130,52 @@ function HideWinner() {
 }
 
 function RenderparticipantLines(data) {
-
     const participantContainer = document.querySelector(".participant-rows")
-
-    while (participantContainer.firstChild) {
-        participantContainer.removeChild(participantContainer.lastChild)
-    }
-    if (data.length > 0) {
+    if (!participantContainer) return
+    participantContainer.innerHTML = ""
+    if (data && data.length > 0) {
+        const frag = document.createDocumentFragment()
         data.sort((a, b) => a.name.localeCompare(b.name)).forEach(value => {
             const name = document.createElement('div')
             name.textContent = value.name
             name.classList.add("participant-name")
-            participantContainer.append(name);
+            frag.appendChild(name);
             const tickets = document.createElement('div')
             tickets.textContent = value.tickets
             tickets.classList.add("participant-ticket")
-            participantContainer.append(tickets)
-
+            frag.appendChild(tickets)
         })
+        participantContainer.appendChild(frag)
     }
 
     const totalSpan = document.getElementById("total-tickets")
-    if (totalSpan != null) totalSpan.innerText = GetNumberofTickets(data)
+    if (totalSpan != null) totalSpan.innerText = GetNumberofTickets(data || [])
     const quantity = document.querySelector(".ticket-quantity")
     if (quantity != null) quantity.value = 1
-    SetSelector(data)
-    SavetoLocalStorage(KEY, data)
-}
+    SetSelector(data || [])
+    SavetoLocalStorage(KEY, data || [])
+} 
 
 function SetSelector(participants) {
     const SelectorContainer = document.querySelector(".ticket-holders")
-
-    while (SelectorContainer.firstChild) {
-        SelectorContainer.removeChild(SelectorContainer.lastChild)
-    }
-
-    participants.sort().forEach(value => {
+    if (!SelectorContainer) return
+    SelectorContainer.innerHTML = ""
+    const names = participants.map(p => p.name).sort((a,b) => a.localeCompare(b))
+    const frag = document.createDocumentFragment()
+    names.forEach(name => {
         const option = document.createElement("option")
-        option.text = value.name
-        SelectorContainer.append(option)
+        option.value = name
+        option.text = name
+        frag.append(option)
     })
-}
+    SelectorContainer.append(frag)
+} 
 
 function ExportTickets() {
-    if (confirm("Are you sure you want to import datafile?")) {
-        const jsonString = window.localStorage.getItem(KEY)
-        download(jsonString, 'Tickets.txt', 'text/plain')
-    }
-}
+    if (!confirm("Are you sure you want to export current tickets?")) return
+    const jsonString = JSON.stringify({ Version: "1.0", Data: DATA }, null, 2)
+    download(jsonString, 'Tickets.json', 'application/json')
+} 
 
 function ImportTickets() {
     if (confirm("Are you sure you want to import datafile?")) getContent()
@@ -217,12 +214,12 @@ function getContent() {
 }
 
 function validateContent(contents) {
-    if (!Array.isArray(contents)) throw "Unknown FileFormat"
+    if (!Array.isArray(contents)) throw new Error("Unknown FileFormat")
     contents.forEach(item => {
-        if (!item.hasOwnProperty("tickets") || !item.hasOwnProperty("name")) throw "Unknown FileFormat"
-        if (Object.keys(item).length != 2) throw "Unknown FileFormat"
+        if (!item || typeof item.name !== 'string' || typeof item.tickets !== 'number') throw new Error("Unknown FileFormat")
+        if (Object.keys(item).length !== 2) throw new Error("Unknown FileFormat")
     })
-}
+} 
 
 function download(content, fileName, contentType) {
     var a = document.createElement("a")
@@ -231,3 +228,23 @@ function download(content, fileName, contentType) {
     a.download = fileName
     a.click()
 }
+
+// Attach UI event listeners (replace inline handlers)
+document.addEventListener('DOMContentLoaded', () => {
+    const byId = id => document.getElementById(id)
+    byId('ticket-add')?.addEventListener('click', GiveTicket)
+    byId('ticket-remove')?.addEventListener('click', TakeTicket)
+    byId('draw-ticket')?.addEventListener('click', DrawTicket)
+    byId('clear-ticket')?.addEventListener('click', ClearTickets)
+    byId('import-tickets')?.addEventListener('click', ImportTickets)
+    byId('export-tickets')?.addEventListener('click', ExportTickets)
+    const winnerClose = byId('winner-close')
+    winnerClose?.addEventListener('click', HideWinner)
+    winnerClose?.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') HideWinner() })
+    // Enter in quantity or holder triggers add
+    const quantity = document.getElementById('ticket-quantity')
+    const holder = document.getElementById('ticket-holder')
+    const tryAdd = (e) => { if (e.key === 'Enter') { e.preventDefault(); GiveTicket() } }
+    quantity?.addEventListener('keydown', tryAdd)
+    holder?.addEventListener('keydown', tryAdd)
+})
