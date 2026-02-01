@@ -1,56 +1,70 @@
 body {
-     background-color: rgb(95, 91, 86);
+    background: linear-gradient(180deg, #2b2f36 0%, #1b1d21 100%);
+    min-height: 100vh;
+    margin: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: #222;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
-.lottery {
-    margin: auto;
-    width: 400px;
-    border-radius: 15px;
-    font-size: 12pt;
-    padding: 15px;
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    background-color: rgb(171, 171, 206);
+:root {
+    --control-height: 44px; /* increased so buttons visually match taller inputs */
+    --control-radius: 8px;
+    --control-padding-y: 8px;
+    --control-padding-x: 14px;
 }
+
+/* Ensure elements with the hidden attribute are not displayed even if CSS sets display */
+[hidden] { display: none !important; }
+
+.lottery {
+    margin: 20px auto;
+    width: 100%;
+    max-width: 640px;
+    border-radius: 12px;
+    font-size: 14px;
+    padding: 20px;
+    background: linear-gradient(135deg, #e6eef6 0%, #cfdff0 100%);
+    box-shadow: 0 24px 56px rgba(0,0,0,0.65);
+    color: #0d2130;
+}  
 
 
 .winner-banner {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background-color: rgba(0,0,0,.50);
-    z-index: 1;
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0,0,0,.55);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .winner-plaque {
-    z-index: 2;
-    margin: auto;
-    width: 300px;
-    border-radius: 15px;
-    font-size: 12pt;
-    padding: 15px;
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    background-color: rgb(171, 206, 173);
-}
+    z-index: 1001;
+    margin: 0 12px;
+    width: 320px;
+    max-width: calc(100% - 48px);
+    border-radius: 12px;
+    font-size: 14px;
+    padding: 18px;
+    position: relative;
+    background: linear-gradient(180deg, #e6efe6 0%, #d0e8d0 100%);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.35);
+} 
 
 .winner-heading {
-    font-size: 24px;
-    font-weight: bolder;
-    margin-bottom: 10px;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 8px;
     text-align: center;
 
 }
 
 .winner-name {
-    font-size: 24px;
-    font-weight: bolder;
+    font-size: 20px;
+    font-weight: 700;
     margin-top: 10px;
     text-align: center;
 
@@ -61,7 +75,7 @@ body {
     position: absolute;
     width: 34px;
     height: 34px;
-    background-color: red;
+    background-color: #b93a2a;
     color: white;
     display: flex;
     align-items: center;
@@ -71,81 +85,135 @@ body {
     cursor: pointer;
     border-radius: 50%;
     font-weight: bold;
-}
+    border: none;
+} 
 
 .header {
-    font-family: Arial, Helvetica, sans-serif;
-    font-size: 18pt;
-    font-weight: bold;
-    margin-bottom: 8px;
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 10px;
     font-variant: small-caps;
+    color: #1a2c4a;
 }
 
 .button {
-    background-color: rgb(194, 233, 233);
-    border-radius: 7px;
-    height: 24px;
+    background: linear-gradient(180deg,#3f85b6,#2c6a94);
+    border: 1px solid #235a7d;
+    border-radius: var(--control-radius);
+    height: var(--control-height);
+    min-height: var(--control-height);
+    padding: var(--control-padding-y) var(--control-padding-x);
+    cursor: pointer;
+    transition: transform .08s ease, box-shadow .12s ease;
+    color: #ffffff;
+    font-weight: 700;
+    box-shadow: 0 6px 14px rgba(14,40,70,0.12);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
 }
+.button:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(12,40,70,0.18); }
+.button:active { transform: translateY(0); box-shadow:none; }
+.button[disabled] { opacity: .6; cursor: default; transform:none; box-shadow:none; }
+
 
 .textbox {
-    height: 20px;
-    border-radius: 7px;
-    padding-left: 5px;
+    height: var(--control-height);
+    min-height: var(--control-height);
+    border-radius: var(--control-radius);
+    padding: var(--control-padding-y) 10px;
+    border: 1px solid #bfcad6;
+    background: #f2f6f9;
+    outline: none;
+    color: #0d2030;
 }
+.textbox:focus, .textbox:focus-visible { box-shadow: 0 0 0 4px rgba(30,110,190,0.14); border-color: #3f85b6; }
 
 .participant-title {
-    font-weight: bold;
+    font-weight: 700;
+    margin-bottom: 6px;
 }
 
 .participant-section {
-    margin-bottom: 10px;
+    margin-bottom: 12px;
 }
 
 .participant-rows {
     display: grid;
-    
-    grid-template-columns: 280px 100px;
-    margin-bottom: 10px;   
-    padding: 10px;
+    grid-template-columns: 1fr 96px;
+    gap: 6px;
+    margin-bottom: 12px;   
+    padding: 12px;
     border-radius: 10px;
-    background-color: rgb(250, 238, 224);
+    background-color: #eef4f8;
+    box-shadow: inset 0 -1px 0 rgba(0,0,0,0.04);
+    align-items: center;
+}
+
+@media (max-width: 520px) {
+    .participant-rows { grid-template-columns: 1fr; }
+    .participant-ticket { justify-content: flex-start; padding-left: 10px }
 }
 
 .participant-name {
-    padding: 0px 0px 5px 10px;
+    padding: 6px 10px;
     display:flex;
-    
+    align-items:center;
+    font-weight:600;
 }
 
 .participant-name:after {
-    border-bottom: 1px dotted black;
+    border-bottom: 1px dotted rgba(0,0,0,0.12);
     content: '';
     flex: 1;
+    margin-left: 8px;
 }
 
 .participant-ticket {
     display: flex;
-    padding: 0px 10px 5px 0px;
+    padding: 6px 10px;
     justify-content: right;
-
+    font-weight:600;
+    color:#1a2c4a;
 }
 
 .participant-ticket::before {
-    border-bottom: 1px dotted black;
+    border-bottom: 1px dotted rgba(0,0,0,0.12);
     content: '';
     flex: 1;
 }
 
 .tickets {
-    margin-bottom: 10px;
+    margin-bottom: 12px;
+    display:flex;
+    gap:8px;
+    align-items:center;
+    flex-wrap: wrap;
+}
+
+/* Make inputs flexible on small screens */
+.ticket-holder { flex: 1 1 160px; min-width: 120px }
+.ticket-quantity { flex: 0 0 80px }
+
+
+/* Ensure ticket add/remove buttons visually match other buttons */
+.tickets .button {
+    height: var(--control-height);
+    min-height: var(--control-height);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--control-padding-y) var(--control-padding-x);
+    box-sizing: border-box;
 }
 
 .ticket-holder {
-    width: 113px;
+    width: 140px;
 }
 
 .ticket-quantity {
-    width: 38px;
+    width: 64px;
 }  
 
 .draw {
@@ -156,5 +224,12 @@ body {
     justify-content: center;
     display: flex;
     padding-top: 10px;
-    gap: 5px;
-}
+    gap: 8px;
+    flex-wrap: wrap;
+} 
+
+/* Focus visible outline for keyboard users */
+:focus { outline: none }
+:focus-visible { outline: 3px solid rgba(30,110,190,0.34); outline-offset: 2px }
+
+

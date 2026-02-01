@@ -3,6 +3,14 @@ let DATA = LoadFromLocalStorage(KEY)
 
 RenderparticipantLines(DATA)
 
+// Focus management for modal
+let PREVIOUS_FOCUS = null
+
+function getFocusableElements(container) {
+    return Array.from(container.querySelectorAll('a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'))
+        .filter(el => el.offsetParent !== null)
+}
+
 function SavetoLocalStorage(key, Data) {
     const telegram = { Version: "1.0", Data: Data }
 
@@ -70,19 +78,20 @@ function GetNumberofTickets(data) {
     return data.map(e => e.tickets).reduce((partialSum, a) => partialSum + a, 0)
 }
 
-function ClearTickets() {
-    if (confirm("Are you sure you want to clear all tickets?")) {
-        while (DATA.length > 0) DATA.pop()
-        RenderparticipantLines(DATA)
-    }
-}
+async function ClearTickets() {
+    const ok = await showConfirm("Are you sure you want to clear all tickets?")
+    if (!ok) return
+    DATA.length = 0
+    RenderparticipantLines(DATA)
+} 
 
-function DrawTicket() {
+async function DrawTicket() {
     if (DATA.length == 0) {
         alert("No tickets to draw.")
         return
     }
-    if (!confirm("Are you sure you want to draw a winner?")) return
+    const ok = await showConfirm("Draw a winner now? This will reveal the winner to everyone.")
+    if (!ok) return
 
     const sortedData = [...DATA].sort((a, b) => a.name.localeCompare(b.name))
 
@@ -90,15 +99,16 @@ function DrawTicket() {
     let draw = Math.floor(Math.random() * numberofTickets) + 1
     const total = document.getElementById("winner-tickets")
     const drawn = document.getElementById("winner-ticket")
-    const plaque = document.querySelector(".winner-plaque")
-    const background = document.querySelector(".winner-banner")
-    const winnerfound = plaque.querySelector(".winner-name")
-    if (winnerfound) plaque.removeChild(winnerfound)
-    background.hidden = false
+
+    // clear previous winner display
+    const modalBody = document.querySelector('#winnerModal .modal-body')
+    const prevWinnerName = modalBody.querySelector('.winner-name')
+    if (prevWinnerName) prevWinnerName.remove()
+
     SetButtonState(true)
     total.innerText = numberofTickets
     drawn.innerText = draw
-    const players = document.querySelector(".winner-list")
+    const players = document.getElementById("winner-list")
     players.innerHTML = ""
     let index = 0
     let winner
@@ -115,7 +125,51 @@ function DrawTicket() {
     const playerDiv = document.createElement("div")
     playerDiv.innerText = `Winner is ${winner.name}`
     playerDiv.classList.add('winner-name')
-    plaque.append(playerDiv)
+    modalBody.append(playerDiv)
+
+    // show as Bootstrap modal
+    PREVIOUS_FOCUS = document.activeElement
+    const winnerModalEl = document.getElementById('winnerModal')
+    if (winnerModalEl && window.bootstrap) {
+        const winnerModal = new bootstrap.Modal(winnerModalEl)
+        winnerModal.show()
+    } else {
+        // fallback: nothing to do (older inline modal remains hidden)
+    }
+
+    // focus management: trap focus inside plaque and focus it
+    PREVIOUS_FOCUS = document.activeElement
+    plaque.focus()
+    const focusable = getFocusableElements(plaque)
+    const first = focusable[0] || plaque
+    const last = focusable[focusable.length - 1] || first
+
+    _trapHandler = function (e) {
+        if (e.key === 'Escape') {
+            e.preventDefault()
+            HideWinner()
+            return
+        }
+        if (e.key === 'Tab') {
+            if (focusable.length === 0) {
+                e.preventDefault()
+                plaque.focus()
+                return
+            }
+            if (e.shiftKey) {
+                if (document.activeElement === first) {
+                    e.preventDefault()
+                    last.focus()
+                }
+            } else {
+                if (document.activeElement === last) {
+                    e.preventDefault()
+                    first.focus()
+                }
+            }
+        }
+    }
+    plaque.addEventListener('keydown', _trapHandler)
 } 
 
 function SetButtonState(state) {
@@ -124,10 +178,47 @@ function SetButtonState(state) {
 }
 
 function HideWinner() {
-    const window = document.querySelector(".winner-banner")
-    window.hidden = true;
+    const winnerModalEl = document.getElementById('winnerModal')
+    if (winnerModalEl && window.bootstrap) {
+        const m = bootstrap.Modal.getInstance(winnerModalEl)
+        if (m) m.hide()
+    }
     SetButtonState(false)
-}
+    try { PREVIOUS_FOCUS?.focus() } catch (e) {}
+    PREVIOUS_FOCUS = null
+} 
+
+/**
+ * Show confirmation using Bootstrap modal; resolves true for OK, false for Cancel
+ */
+function showConfirm(message) {
+    return new Promise(resolve => {
+        const msg = document.getElementById('confirm-message')
+        const confEl = document.getElementById('confirmModal')
+        const ok = document.getElementById('confirm-ok')
+        const cancel = document.getElementById('confirm-cancel')
+        if (!confEl || !ok || !cancel || !msg || !window.bootstrap) {
+            resolve(window.confirm(message))
+            return
+        }
+        msg.textContent = message
+        PREVIOUS_FOCUS = document.activeElement
+        const modal = new bootstrap.Modal(confEl)
+        let resolved = false
+        const onOk = () => { resolved = true; cleanup(); resolve(true) }
+        const onHidden = () => { if (!resolved) resolve(false); cleanup() }
+        function cleanup() {
+            ok.removeEventListener('click', onOk)
+            confEl.removeEventListener('hidden.bs.modal', onHidden)
+            try { PREVIOUS_FOCUS?.focus() } catch (e) {}
+            PREVIOUS_FOCUS = null
+            modal.hide()
+        }
+        ok.addEventListener('click', onOk)
+        confEl.addEventListener('hidden.bs.modal', onHidden)
+        modal.show()
+    })
+} 
 
 function RenderparticipantLines(data) {
     const participantContainer = document.querySelector(".participant-rows")
@@ -171,15 +262,18 @@ function SetSelector(participants) {
     SelectorContainer.append(frag)
 } 
 
-function ExportTickets() {
-    if (!confirm("Are you sure you want to export current tickets?")) return
+async function ExportTickets() {
+    const ok = await showConfirm("Export current tickets as a JSON file?")
+    if (!ok) return
     const jsonString = JSON.stringify({ Version: "1.0", Data: DATA }, null, 2)
     download(jsonString, 'Tickets.json', 'application/json')
-} 
+}  
 
-function ImportTickets() {
-    if (confirm("Are you sure you want to import datafile?")) getContent()
-}
+async function ImportTickets() {
+    const ok = await showConfirm("Import datafile and replace current tickets?")
+    if (!ok) return
+    getContent()
+} 
 
 async function getContentAsync() {
     let [fh] = await window.showOpenFilePicker()
@@ -229,7 +323,7 @@ function download(content, fileName, contentType) {
     a.click()
 }
 
-// Attach UI event listeners (replace inline handlers)
+// Attach UI event listeners (replace inline handlers) and initialize Bootstrap modal behavior
 document.addEventListener('DOMContentLoaded', () => {
     const byId = id => document.getElementById(id)
     byId('ticket-add')?.addEventListener('click', GiveTicket)
@@ -238,9 +332,21 @@ document.addEventListener('DOMContentLoaded', () => {
     byId('clear-ticket')?.addEventListener('click', ClearTickets)
     byId('import-tickets')?.addEventListener('click', ImportTickets)
     byId('export-tickets')?.addEventListener('click', ExportTickets)
-    const winnerClose = byId('winner-close')
-    winnerClose?.addEventListener('click', HideWinner)
-    winnerClose?.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') HideWinner() })
+
+    // wire up close for winner modal (Bootstrap handles close) and restore focus on hidden
+    const winnerModalEl = document.getElementById('winnerModal')
+    if (winnerModalEl) {
+        winnerModalEl.addEventListener('hidden.bs.modal', () => {
+            SetButtonState(false)
+            try { PREVIOUS_FOCUS?.focus() } catch (e) {}
+            PREVIOUS_FOCUS = null
+        })
+    }
+
+    // Confirm modal OK button handler is set in showConfirm when used; provide a small fallback
+    const confirmOk = document.getElementById('confirm-ok')
+    if (confirmOk) confirmOk.addEventListener('keydown', e => { if (e.key === 'Enter') confirmOk.click() })
+
     // Enter in quantity or holder triggers add
     const quantity = document.getElementById('ticket-quantity')
     const holder = document.getElementById('ticket-holder')
